@@ -1,0 +1,7 @@
+# Kotiba suhbatdoshlarga aytishi MUMKIN bo'lgan ochiq ma'lumotlar.
+# Nusxa oling: cp owner_profile.example.txt owner_profile.txt — va o'zingiz haqingizda to'ldiring.
+# "#" bilan boshlangan qatorlar e'tiborga olinmaydi.
+# ⚠️ Bu yerga telefon, manzil, tug'ilgan sana kabi maxfiy narsalarni YOZMANG — kotiba buni har kimga aytishi mumkin.
+Ism: Ismingiz Familiyangiz
+Kasbi: Full Stack Developer
+Shaxsiy sayti: https://example.uz

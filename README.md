@@ -677,5 +677,3 @@ MongoDB Atlas kerak emas: baza Google Drive'ingizda, `<GOOGLE_DRIVE_ROOT_FOLDER_
 - Papka OneDrive'da bo'lsa, session fayl ham bulutga sinxronlanadi — loyihani sinxronlanmaydigan papkaga
   ko'chirish yoki serverga qo'yish tavsiya etiladi.
 - Kompyuter o'chsa dastur ham to'xtaydi. Doimiy ishlashi uchun VPS/serverga qo'ying.
-#   t e s t 2 6 0 7  
- 
