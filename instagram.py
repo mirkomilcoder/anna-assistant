@@ -2053,7 +2053,8 @@ async def _process_fresh(threads: list[Thread], acc: _State | None = None) -> in
 
 
 def _any_on() -> bool:
-    return any(runtime.get(k) for k in TOGGLES) or bool(_accounts.get("2") and _accounts["2"].client)
+    """Direct'ni tekshirish kerakmi: biror funksiya yoqiq yoki 2-akkaunt ulangan (u doim kuzatiladi)."""
+    return any(runtime.get(k) for k in TOGGLES) or st2.client is not None
 
 
 async def check_once(acc: _State | None = None) -> dict:

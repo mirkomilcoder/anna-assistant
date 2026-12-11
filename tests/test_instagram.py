@@ -1174,3 +1174,17 @@ def test_second_instagram_forwards_outgoing_text_only_for_slot_2(ig, monkeypatch
     assert not ig.notes
     run(instagram.check_once(instagram.st2))
     assert len(ig.notes) == 1 and "yuborildi" in ig.notes[0][1] and "2-akk yozdi" in ig.notes[0][1]
+
+
+def test_any_on_without_toggles(monkeypatch):
+    """Hamma Instagram funksiyalari o'chiq bo'lsa — fon sikli NameError bilan yiqilmaydi;
+    2-akkaunt ulangan bo'lsa, u baribir kuzatiladi."""
+    for key in instagram.TOGGLES:
+        monkeypatch.setitem(runtime._values, key, False)
+    monkeypatch.setattr(instagram.st2, "client", None)
+    assert instagram._any_on() is False
+    monkeypatch.setattr(instagram.st2, "client", object())
+    assert instagram._any_on() is True
+    monkeypatch.setitem(runtime._values, "ig_save", True)
+    monkeypatch.setattr(instagram.st2, "client", None)
+    assert instagram._any_on() is True

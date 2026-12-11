@@ -26,7 +26,39 @@ os.environ.update({
     "BUSY_HOURS": "", "OWNER_ACTIVE_MINUTES": "10", "KEEP_ONLINE": "true",
     "AI_DAILY_LIMIT": "5", "AI_CHAT_DAILY_LIMIT": "2", "VOICE_REPLY_ENABLED": "true",
     "REPLY_DELAY_SECONDS": "0", "MAX_REPLIES_PER_MINUTE": "100", "REPORT_TIME": "21:00",
+    # Natija test ishlayotgan mashinaning RAM'iga bog'liq bo'lmasin (16 GB'li kompyuterda «katta» profil yoqilardi)
+    "MEMORY_PROFILE": "small",
 })
+
+
+_LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "0.0.0.0", None, ""}
+
+
+@pytest.fixture(autouse=True)
+def _hermetic(monkeypatch):
+    """Har bir test: tarmoq yopiq (tasodifan Open-Meteo/Telegram'ga so'rov ketmasin) va server RAM'i «noma'lum»."""
+    import socket
+
+    import config
+
+    real_getaddrinfo, real_connect = socket.getaddrinfo, socket.socket.connect
+
+    def _blocked(host):
+        raise OSError(f"Testlarda tarmoq yopiq: {host}")
+
+    def getaddrinfo(host, *a, **kw):
+        if host not in _LOCAL_HOSTS:
+            _blocked(host)
+        return real_getaddrinfo(host, *a, **kw)
+
+    def connect(sock, address):
+        if isinstance(address, tuple) and address[0] not in _LOCAL_HOSTS:
+            _blocked(address[0])
+        return real_connect(sock, address)
+
+    monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+    monkeypatch.setattr(socket.socket, "connect", connect)
+    monkeypatch.setattr(config, "server_ram_mb", lambda: None)
 
 
 class FakeStorage:

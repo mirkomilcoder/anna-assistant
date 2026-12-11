@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 import ai
+import config
 import health
 import report
 import runtime
@@ -235,8 +236,12 @@ def test_today_key_format():
     assert len(storage.today_key()) == 10
 
 
+_REAL_SERVER_RAM_MB = config.server_ram_mb   # conftest uni har testda None qiladi — bu yerda haqiqiysi sinaladi
+
+
 def _fake_files(monkeypatch, files):
     real_open = open
+    monkeypatch.setattr(config, "server_ram_mb", _REAL_SERVER_RAM_MB)
 
     def fake(f, *a, **kw):
         if f in files:
