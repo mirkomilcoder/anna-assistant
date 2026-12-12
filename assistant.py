@@ -307,7 +307,7 @@ def describe_new(item: dict) -> str:
                 f"«✅ Uyg'ondim» tugmasini bosmaguningizcha har daqiqada shu botdan ovozli bildirishnoma "
                 f"bilan xabar yuboraman" + (" va telefoningizga Telegram qo'ng'irog'i qilaman (2-akkauntdan)"
                                             if config.ALARM_CALL else "") + ".\n"
-                f"Telefon ovozsiz rejimda bo'lmasin va bu bot bildirishnomalari yoqilgan bo'lsin.")
+                "Telefon ovozsiz rejimda bo'lmasin va bu bot bildirishnomalari yoqilgan bo'lsin.")
     return f"🔔 Eslatma qo'yildi: {_fmt(item['at'])}{rep}{note}"
 
 

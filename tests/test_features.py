@@ -1,7 +1,5 @@
 """Tahrir ogohlantirishi, arxivdan qidirish, AI xulosa, haftalik hisobot, zaxira."""
 import asyncio
-import gzip
-import os
 from datetime import datetime, timezone
 
 import pytest

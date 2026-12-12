@@ -839,36 +839,9 @@ async def archive_week_stats(since: float) -> dict:
     return {"active": active, "deleted": deleted, "edited": edited, "unanswered": unanswered, "chats": chats}
 
 
-async def archive_active_chats(since: float, limit: int = 15, kind: str = "user") -> list[dict]:
-    """Shu vaqtdan beri yozishilgan chatlar (eng faolidan)."""
-    rows = await _get_db().archive_chats.find({"last": {"$gte": since}, "kind": kind}) \
-        .sort("last", DESCENDING).limit(limit).to_list()
-    for r in rows:
-        r["chat_id"] = r.pop("_id")
-    return rows
-
-
-async def archive_user_chats(limit: int = 1000) -> list[dict]:
-    """Profili kuzatiladigan odamlar (yozishgan shaxsiy chatlar), eng faolidan."""
-    rows = await _get_db().archive_chats.find({"kind": "user", "_id": {"$gt": 0}}) \
-        .sort("last", DESCENDING).limit(limit).to_list()
-    for r in rows:
-        r["chat_id"] = r.pop("_id")
-    return rows
-
-
 # ---------- profil snapshotlari ----------
 async def profile_get(user_id: int) -> dict | None:
     return await _get_db().profiles.find_one({"_id": user_id})
-
-
-async def profile_set(user_id: int, **fields) -> None:
-    await _get_db().profiles.update_one({"_id": user_id}, {"$set": {**fields, "updated": time.time()}}, upsert=True)
-
-
-async def profile_add_saved_photo(user_id: int, photo_id: int) -> None:
-    await _get_db().profiles.update_one({"_id": user_id}, {"$addToSet": {"saved_photos": photo_id}}, upsert=True)
-
 
 
 # ---------- 🔑 Telegram akkaunt sessiyasi (bot orqali login, tg_login.py) ----------

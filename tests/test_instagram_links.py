@@ -3,7 +3,6 @@ import asyncio
 
 import pytest
 
-import config
 import control_bot
 import gdrive
 import instagram

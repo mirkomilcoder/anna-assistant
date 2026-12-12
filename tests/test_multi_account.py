@@ -351,7 +351,6 @@ def test_settings_keys_per_account():
 
 
 def test_reports_sent_for_each_account(monkeypatch):
-    import report
     import storage
     import weekly
     sent = []

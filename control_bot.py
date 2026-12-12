@@ -1373,7 +1373,7 @@ async def _group_backfill(chat_id: int, title: str, slot: int = 1) -> None:
 
 async def _saved_list(slot: int, channels_only: bool = False) -> tuple[str, list]:
     """Arxivdagi kanallar (va 2-akkaunt uchun — yuklab olingan guruhlar): ochish va HTML yuklash."""
-    rows, lines = [], []
+    rows = []
     for cid, title in list(channels._enabled.items()):
         info = await storage.archive_chat(cid) or {}
         if int(info.get("via") or 1) != slot:
@@ -1381,7 +1381,7 @@ async def _saved_list(slot: int, channels_only: bool = False) -> tuple[str, list
         label = f"📢 {(info.get('title') or title or str(cid))[:30]} · {info.get('count', 0)}"
         rows.append([Button.inline(label, f"arc:chat:{cid}".encode()),
                      Button.inline("📄 HTML", f"arc:html:{cid}:a".encode())])
-    head = (f"🗂 <b>Arxivdagi kanallar</b>" + (f" — {html.escape(_acc_title(slot))}" if 2 in ctx.users else "")
+    head = ("🗂 <b>Arxivdagi kanallar</b>" + (f" — {html.escape(_acc_title(slot))}" if 2 in ctx.users else "")
             + "\nKanalni bosing — postlarini ko'rasiz; «📄 HTML» — hammasini fayl qilib yuklab olasiz.")
     if not rows:
         head += ("\n\n<i>Hali arxivlangan kanal yo'q.</i> 📢 Kanallar ro'yxatida kanalni bosib yoqing — "

@@ -1,6 +1,5 @@
 import json
 from datetime import date, datetime
-from types import SimpleNamespace
 
 import pytest
 

@@ -417,9 +417,9 @@ def _gif_url(it: dict) -> str:
     for key in ("fixed_height", "original", "fixed_height_downsampled"):
         block = (images or {}).get(key)
         if isinstance(block, dict):
-            for field in ("mp4", "url", "webp"):
-                if block.get(field):
-                    return str(block[field])
+            for name in ("mp4", "url", "webp"):
+                if block.get(name):
+                    return str(block[name])
     return ""
 
 
@@ -1786,7 +1786,7 @@ async def _forward_sent(threads: list[Thread], acc: _State | None = None) -> int
 def unsent_text(th: Thread, docs: list[dict]) -> str:
     first = docs[0]
     who = who_html(first.get("sender") or "", first.get("username") or "")
-    lines = [f"🗑 <b>Instagram: xabar qaytarib olindi</b>", f"👤 {who}"]
+    lines = ["🗑 <b>Instagram: xabar qaytarib olindi</b>", f"👤 {who}"]
     if th.group:
         lines.append(f"👥 {_esc(th.title)}")
     lines.append("")

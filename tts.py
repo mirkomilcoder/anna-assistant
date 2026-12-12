@@ -12,7 +12,6 @@ import io
 import logging
 import re
 
-import config
 
 log = logging.getLogger("tts")
 

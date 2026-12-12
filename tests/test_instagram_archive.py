@@ -10,7 +10,7 @@ import instagram
 import runtime
 import storage
 from conftest import run
-from test_instagram import FakeCl, FakeIgStorage, STARTED, NEW, connect, text_item, raven, thread
+from test_instagram import FakeCl, FakeIgStorage, STARTED, NEW, connect, text_item, raven
 
 
 class PagedCl(FakeCl):
