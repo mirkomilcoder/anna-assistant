@@ -29,3 +29,6 @@ cookies*.txt
 .gdrive_token.tmp
 .media_cache/
 .cold_cache/
+
+# Egasi haqidagi shaxsiy ma'lumot (namuna: owner_profile.example.txt)
+owner_profile.txt
