@@ -356,3 +356,15 @@ def test_reply_falls_back_to_plain_message_when_original_deleted(env, monkeypatc
     monkeypatch.setattr(env.user, "send_message", send_message)
     env.incoming(Ev(1104, "salom"))
     assert env.user.sent == [("text", 1104, "Salom! Men Anna.")] and env.user.replies == [None]
+
+
+def test_file_kw_keeps_mime_and_attributes():
+    from types import SimpleNamespace
+    import userbot
+    doc = SimpleNamespace(attributes=["a"])
+    msg = SimpleNamespace(file=SimpleNamespace(mime_type="Audio/OGG"), media=SimpleNamespace(document=doc),
+                          video=None, video_note=None)
+    kw = run(userbot._file_kw(msg))
+    assert kw == {"mime": "audio/ogg", "attributes": ["a"], "thumb": None}
+    photo = SimpleNamespace(file=None, media=None, video=None, video_note=None)
+    assert run(userbot._file_kw(photo)) == {"mime": "", "attributes": None, "thumb": None}

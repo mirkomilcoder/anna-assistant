@@ -193,6 +193,16 @@ async def _video_thumb(msg) -> bytes | None:
         return None
 
 
+async def _file_kw(msg) -> dict:
+    """Botga qayta yuborishda fayl ko'rinishini saqlash uchun: mime, atributlar, video muqovasi."""
+    video = bool(getattr(msg, "video", None) or getattr(msg, "video_note", None))
+    return dict(
+        mime=(getattr(getattr(msg, "file", None), "mime_type", None) or "").lower(),
+        attributes=getattr(getattr(getattr(msg, "media", None), "document", None), "attributes", None),
+        thumb=await _video_thumb(msg) if video else None,
+    )
+
+
 def _media_label(msg) -> str | None:
     if msg.voice:
         return "ovozli xabar"
@@ -349,14 +359,11 @@ async def _forward_second_message(event, slot: int, me_id: int, *, outgoing: boo
                     if rsize <= MAX_MEDIA_BYTES:
                         rdata = await rep.download_media(file=bytes)
                         if rdata:
-                            rvid = bool(getattr(rep, "video", None) or getattr(rep, "video_note", None))
                             reply_msg_id = await control_bot.send_media(
                                 chat_id, f"{dest_plain} · ↩️ {rname}", rdata, _media_filename(rep, rlabel),
                                 kind=rlabel, username=ruser, caption=(rep.message or "").strip(),
                                 view_once=_is_view_once(rep),
-                                mime=(getattr(getattr(rep, "file", None), "mime_type", None) or "").lower(),
-                                attributes=getattr(getattr(rep.media, "document", None), "attributes", None),
-                                thumb=await _video_thumb(rep) if rvid else None,
+                                **await _file_kw(rep),
                                 link_reply=False, slot=slot,
                             )
         except Exception:
@@ -375,12 +382,9 @@ async def _forward_second_message(event, slot: int, me_id: int, *, outgoing: boo
                 data = None
             if data:
                 cap = f"{plain_quote}\n{text}".strip() if plain_quote else text
-                has_video = bool(getattr(msg, "video", None) or getattr(msg, "video_note", None))
                 media_kw = dict(
                     kind=label, username=username, caption=cap, view_once=view_once,
-                    mime=(getattr(getattr(msg, "file", None), "mime_type", None) or "").lower(),
-                    attributes=getattr(getattr(msg.media, "document", None), "attributes", None),
-                    thumb=await _video_thumb(msg) if has_video else None,
+                    **await _file_kw(msg),
                     link_reply=False, slot=slot,
                 )
                 if reply_msg_id is not None:
@@ -484,13 +488,10 @@ def setup(user: TelegramClient, me_id: int, slot: int = 1) -> None:
                                 rsender = await rep.get_sender()
                                 rname = _display_name(rsender) if isinstance(rsender, User) else name
                                 ruser = getattr(rsender, "username", None) if isinstance(rsender, User) else None
-                                rvid = bool(getattr(rep, "video", None) or getattr(rep, "video_note", None))
                                 replied_media_id = await control_bot.send_media(
                                     chat_id, f"↩️ {rname}", rdata, _media_filename(rep, rlabel),
                                     kind=rlabel, username=ruser, caption=(rep.message or "").strip(),
-                                    mime=(getattr(getattr(rep, "file", None), "mime_type", None) or "").lower(),
-                                    attributes=getattr(getattr(rep.media, "document", None), "attributes", None),
-                                    thumb=await _video_thumb(rep) if rvid else None,
+                                    **await _file_kw(rep),
                                     link_reply=False, slot=slot,
                                 )
             except Exception:
@@ -499,12 +500,9 @@ def setup(user: TelegramClient, me_id: int, slot: int = 1) -> None:
         media_msg_id = replied_media_id  # egasiga yuborilgan media — bildirishnoma shunga reply bo'ladi
         if data:
             try:
-                has_video = bool(msg.video or msg.video_note)
                 media_kw = dict(
                     kind=label, username=username, view_once=view_once,
-                    mime=(getattr(msg.file, "mime_type", None) or "").lower(),
-                    attributes=getattr(getattr(msg.media, "document", None), "attributes", None),
-                    thumb=await _video_thumb(msg) if has_video else None, slot=slot,
+                    **await _file_kw(msg), slot=slot,
                 )
                 if replied_media_id is not None:
                     media_kw["reply_to"] = replied_media_id
