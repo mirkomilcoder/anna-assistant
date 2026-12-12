@@ -3,7 +3,7 @@
 Loyiha shaxsiy Telegram akkauntingizda (bot emas, **userbot** — Telethon orqali) ishlaydi:
 
 1. **Avtojavob kotiba** — band bo'lganingizda shaxsiy yozganlarga AI (Claude) javob beradi:
-   "Husan Suyunov hozirda band, xabaringizni yozib qoldiring, men unga yetkazaman". Xulosa alohida nazorat boti orqali sizga keladi.
+   "Ali Valiyev hozirda band, xabaringizni yozib qoldiring, men unga yetkazaman". Xulosa alohida nazorat boti orqali sizga keladi.
    «📩 Yangi xabar» bildirishnomalarini o'chirish: botda `/yangixabar off` yoki bildirishnoma tagidagi
    «🔕 «Yangi xabar» kelmasin» tugmasi (🔴 SHOSHILINCH va 📞 chaqiruv baribir keladi).
 2. **Avtomatik bio** — profil bio'si muntazam yangilanadi:
@@ -147,7 +147,7 @@ Full Stack Developer | 🕒 14:35 | 🌤️ 7°C | “Ilm — saodat kaliti”
 - Oddiy akkauntda bio 70 belgi, shuning uchun iqtibos ~22 belgidan oshmasin. Joy yetmasa sig'adigan iqtibos
   tanlanadi, hech biri sig'masa iqtibossiz chiqadi. Telegram Premium'da (140 belgi) uzunroq iqtibos ham sig'adi.
 
-**Ism yonida vaqt.** Familiyangiz yoniga joriy vaqt qo'shiladi: `Husan Suyunov 🕒 14:35`. U bio bilan **bitta
+**Ism yonida vaqt.** Familiyangiz yoniga joriy vaqt qo'shiladi: `Ali Valiyev 🕒 14:35`. U bio bilan **bitta
 so'rovda** yangilanadi, shuning uchun Telegram'ga qo'shimcha yuk tushmaydi. Asl ism-familiya ham `bio_backup.json`
 va bazaga saqlanadi, `--restore` ularni qaytaradi. O'chirish: `NAME_CLOCK_ENABLED=false`.
 Ko'rinishni `NAME_TEMPLATE` orqali o'zgartirish mumkin (standart: `{last_name} 🕒 {time}`).
@@ -203,8 +203,12 @@ python main.py
 - Faqat shaxsiy chatlarga javob beradi (guruh, kanal, botlar e'tiborsiz).
 - Ketma-ket yozilgan xabarlarga bitta javob beradi, "yozmoqda..." ko'rsatadi.
 - **Siz o'zingiz chatga yozsangiz**, AI shu chatda 2 soat jim turadi (`OWNER_TAKEOVER_MINUTES`).
-- O'zini "Husan Suyunov yaratgan sun'iy intellekt yordamchisi Anna" deb tanishtiradi. Husan haqida faqat
-  `owner_profile.txt` dagi ochiq ma'lumotlarni (tug'ilgan sana/joy, saytlar) aytadi. Bu faylni o'zingiz tahrirlang.
+- O'zini "<egasi> yaratgan sun'iy intellekt yordamchisi Anna" deb tanishtiradi. Egasining ismi Telegram
+  akkauntidan **avtomatik** olinadi; boshqacha bo'lsin desangiz `.env` da `OWNER_NAME` (to'liq ism) va
+  `OWNER_CALL_NAME` (murojaat, masalan "Ali aka") ni yozing.
+- Egasi haqida faqat `owner_profile.txt` dagi ochiq ma'lumotlarni aytadi. Uni `owner_profile.example.txt`
+  dan nusxa olib to'ldiring (fayl gitga tushmaydi). Telefon, uy manzili, tug'ilgan sana kabi narsalarni yozmang —
+  kotiba ularni begonalarga aytib yuborishi mumkin.
 - **Ovozli xabar**, audio va video-xabarlarni matnga o'giradi (`OPENAI_TRANSCRIBE_MODEL`, standart `whisper-1`),
   **rasmlarni** tushunadi (undagi matnni ham o'qiydi) va mazmuniga javob beradi.
 - Ovozli xabar, rasm, fayllar nazorat botiga ham yuboriladi.
@@ -503,6 +507,8 @@ tarifi (512 MB) ko'tarolmaydi (bot yiqilib, qayta ishga tushadi). Shuning uchun 
    Videoda tanlangan sifat bo'lmasa — eng yaqin pastrog'i yuboriladi.
 
 Sozlash (bir marta):
+0. `.env` / Render: `YT_GITHUB_REPO` = **shu kod turgan o'z repongiz** (`foydalanuvchi/repo`). Bo'sh bo'lsa
+   `yt_github_setup.py` hech narsa yubormaydi — maxfiy kalitlar begona repoga ketib qolmasligi uchun.
 1. GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate**:
    *Repository access* — faqat shu repo; *Permissions → Actions* — **Read and write**.
 2. Render → Environment: `YT_GITHUB_TOKEN` = shu token.
@@ -592,6 +598,10 @@ python -m pytest -q tests
 
 Testlar haqiqiy `.env`, Telegram, OpenAI va Google Drive'ga **tegmaydi** (soxta obyektlar ishlatiladi), 3 soniyada o'tadi.
 Har bir o'zgarishdan keyin ishga tushiring — eski funksiyalar buzilmaganini ko'rsatadi.
+GitHub'da har push va PR da testlar o'zi yuradi (`.github/workflows/tests.yml`).
+
+Fon vazifalari (bio, Instagram, zaxira, hisobotlar ...) xato bilan yiqilsa, o'zi qayta ishga tushadi
+(30 soniyadan 10 daqiqagacha kutib) va botga bir marta ogohlantirish keladi. Holatini `/health` ko'rsatadi.
 
 > `main.py` va `bio_updater.py` ni **bir vaqtda** ishga tushirmang — ikkalasi bitta `anna.session` faylini
 > ishlatadi. `main.py` ishlayotgan bo'lsa, bio allaqachon uning ichida yangilanmoqda.
@@ -677,5 +687,3 @@ MongoDB Atlas kerak emas: baza Google Drive'ingizda, `<GOOGLE_DRIVE_ROOT_FOLDER_
 - Papka OneDrive'da bo'lsa, session fayl ham bulutga sinxronlanadi — loyihani sinxronlanmaydigan papkaga
   ko'chirish yoki serverga qo'yish tavsiya etiladi.
 - Kompyuter o'chsa dastur ham to'xtaydi. Doimiy ishlashi uchun VPS/serverga qo'ying.
-#   t e s t 2 6 0 7  
- 
