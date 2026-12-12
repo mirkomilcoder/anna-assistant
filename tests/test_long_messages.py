@@ -165,3 +165,15 @@ def test_instagram_unsent_alert_splits(monkeypatch):
     assert all(control_bot.tg_len(t) <= LIMIT for t, _ in sent)
     assert all(kw.get("buttons") is None for _, kw in sent[:-1])
     assert sent[-1][1]["buttons"] and control_bot._ig_notif_map == {7: "t1"}
+
+
+def test_help_sections_cover_whole_help_and_fit_one_message():
+    """/help endi bo'limlarga bo'lingan: har bo'lim bitta xabarga sig'adi va birga to'liq HELP bo'ladi."""
+    sections = control_bot.HELP_SECTIONS
+    assert len(sections) >= 10
+    assert "\n\n".join(body for _, body in sections) == control_bot.HELP
+    for title, body in sections:
+        assert title and "<" not in title
+        assert control_bot.tg_len(body) < LIMIT
+    rows = control_bot.help_buttons()
+    assert sum(len(r) for r in rows) == len(sections) + 1

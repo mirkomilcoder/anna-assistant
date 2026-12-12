@@ -56,12 +56,12 @@ HELP = (
     "/tags — turlar ro'yxati\n"
     "/unmute &lt;id yoki @username&gt; — shu chatda kotibani qayta yoqish (o'zingiz yozganingizdan keyin "
     "u o'sha chatda vaqtincha jim turadi)\n\n"
-    "<b>Hisobot va nazorat</b>\n"
+    "<b>📈 Hisobot va nazorat</b>\n"
     "/report — bugungi hisobot (har kuni kechqurun avtomatik ham keladi)\n"
     "/usage — bugungi AI sarfi va limitlar\n"
     "/health — baza (Drive), AI (Claude), Telegram va fon vazifalari holati\n"
     "/xotira — server xotirasi: qancha ishlatilyapti va jami qancha bor\n\n"
-    "<b>Saqlash</b>\n"
+    "<b>💾 Saqlash</b>\n"
     "/save &lt;havola&gt; — kanal/guruh xabaridagi mediani Saqlangan xabarlaringizga joylaydi. "
     "Havolaning o'zini yuborsangiz ham bo'ladi (akkauntingiz o'sha kanal a'zosi bo'lishi kerak)\n"
     "/save @botnomi [5] — bot/odam chatidagi oxirgi media (yuklab olish yopilgan bo'lsa ham)\n"
@@ -114,7 +114,7 @@ HELP = (
     "<b>👥 Guruhlar</b>\n"
     "/guruhlar — akkauntingizdagi guruhlar ro'yxati. Guruhni yoqsangiz, unga kelgan har bir xabar "
     "(matn, rasm, video, ovozli xabar, fayl) botga nusxalanib keladi.\n\n"
-    "<b>Profil</b>\n"
+    "<b>👤 Profil</b>\n"
     "/bio — joriy bio va holat\n"
     "/bio on | off | now | restore — yoqish, to'xtatish, hozir yangilash, asl bio'ni qaytarish\n"
     "/quote &lt;matn&gt; — doimiy iqtibos, /quote auto — har kuni almashadi, /quote off — iqtibossiz\n"
@@ -134,7 +134,7 @@ HELP = (
     "/undo — oxirgi yozuvni bekor qilish\n"
     "/budget &lt;kategoriya|jami&gt; &lt;summa&gt; — oylik byudjet, /budget — holati\n"
     "/export [7|30|month|all] — Excel (CSV) fayl\n\n"
-    "<b>Boshqa</b>\n"
+    "<b>🧩 Boshqa</b>\n"
     "/lichka &lt;id yoki @username&gt; — o'sha odamning lichkasiga o'tish tugmasi. "
     "Botga faqat ID raqamini (6+ xona) yuborsangiz ham bo'ladi\n"
     "/reply &lt;chat_id&gt; &lt;matn&gt; — sizning nomingizdan javob yozish\n"
@@ -144,6 +144,31 @@ HELP = (
     "Xulosa xabariga <i>reply</i> qilib yozsangiz, matn o'sha odamga sizning nomingizdan ketadi.\n\n"
     "💡 Buyruqlarni eslab qolish shart emas — pastdagi <b>tugmali menyu</b>dan foydalaning (/menu)."
 )
+
+def _help_sections() -> list[tuple[str, str]]:
+    """HELP ni bo'limlarga ajratadi: [(tugma nomi, bo'lim matni)]. HELP yagona manba bo'lib qoladi."""
+    sections: list[list] = []
+    for block in HELP.split("\n\n"):
+        if block.startswith("<b>") or not sections:
+            title = re.sub(r"<[^>]+>", "", block.split("\n", 1)[0]).split(" — ")[0].strip()
+            sections.append([title, block])
+        else:
+            sections[-1][1] += "\n\n" + block
+    sections[0][0] = "🤖 Kotiba"
+    return [(t, b) for t, b in sections]
+
+
+HELP_SECTIONS = _help_sections()
+HELP_MENU_TEXT = ("<b>❓ Yordam</b>\n\nKerakli bo'limni tanlang. Hamma buyruqlar bitta ro'yxatda kerak bo'lsa — "
+                  "«📄 Hammasi».\n💡 Ko'p narsani buyruqsiz, oddiy yozib yoki ovozli xabar bilan so'rash mumkin.")
+
+
+def help_buttons() -> list:
+    btns = [Button.inline(t, f"help:{i}".encode()) for i, (t, _) in enumerate(HELP_SECTIONS)]
+    rows = [btns[i:i + 2] for i in range(0, len(btns), 2)]
+    rows.append([Button.inline("📄 Hammasi", b"help:all")])
+    return rows
+
 
 # ---------- doimiy tugmali menyu (buyruqlarni eslab qolmaslik uchun) ----------
 MENU_PANEL = "⚙️ Boshqaruv"
@@ -2688,8 +2713,21 @@ def setup(bot: TelegramClient, user: TelegramClient, owner_id: int) -> None:
     async def _help(event):
         if event.raw_text.startswith("/start"):
             await set_commands(bot, event.sender_id)  # menyu faqat egasiga (va ruxsatlilarga) o'rnatiladi
-        # HELP Telegram limitidan (4096) uzun — bo'laklab yuboriladi
-        await send_long(event.respond, HELP, parse_mode="html", buttons=main_keyboard())
+            await event.respond("👋 Anna ishga tayyor. Menyu pastda.", buttons=main_keyboard())
+        await event.respond(HELP_MENU_TEXT, parse_mode="html", buttons=help_buttons())
+
+    @_on(events.CallbackQuery(pattern=rb"^help:(\d+|all|menu)$", func=is_owner))
+    async def _help_cb(event):
+        await event.answer()
+        key = event.data.decode().split(":", 1)[1]
+        if key == "all":
+            # HELP Telegram limitidan (4096) uzun — bo'laklab yuboriladi
+            await send_long(event.respond, HELP, parse_mode="html")
+        elif key == "menu":
+            await event.edit(HELP_MENU_TEXT, parse_mode="html", buttons=help_buttons())
+        elif int(key) < len(HELP_SECTIONS):
+            await event.edit(HELP_SECTIONS[int(key)][1], parse_mode="html",
+                             buttons=[[Button.inline("⬅️ Bo'limlar", b"help:menu")]])
 
     @_on(events.NewMessage(pattern=r"^/menu$", func=is_owner))
     async def _menu(event):
@@ -2728,7 +2766,7 @@ def setup(bot: TelegramClient, user: TelegramClient, owner_id: int) -> None:
             if not await _ask_account(event, "chn"):
                 await _send_channels_panel(event)
         elif choice == MENU_HELP:
-            await send_long(event.respond, HELP, parse_mode="html", buttons=main_keyboard())
+            await event.respond(HELP_MENU_TEXT, parse_mode="html", buttons=help_buttons())
 
     @_on(events.NewMessage(pattern=r"^/arxiv(?:\s+([\s\S]+))?$", func=is_owner))
     async def _arxiv(event):
