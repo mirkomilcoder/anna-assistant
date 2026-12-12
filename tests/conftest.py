@@ -28,6 +28,7 @@ os.environ.update({
     "REPLY_DELAY_SECONDS": "0", "MAX_REPLIES_PER_MINUTE": "100", "REPORT_TIME": "21:00",
     # Natija test ishlayotgan mashinaning RAM'iga bog'liq bo'lmasin (16 GB'li kompyuterda «katta» profil yoqilardi)
     "MEMORY_PROFILE": "small",
+    "OWNER_NAME": "Husan Suyunov", "OWNER_CALL_NAME": "Husan aka",
 })
 
 
@@ -56,6 +57,8 @@ def _hermetic(monkeypatch):
             _blocked(address[0])
         return real_connect(sock, address)
 
+    for var in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"):
+        monkeypatch.delenv(var, raising=False)   # proksi orqali ham chiqib ketmasin
     monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
     monkeypatch.setattr(socket.socket, "connect", connect)
     monkeypatch.setattr(config, "server_ram_mb", lambda: None)

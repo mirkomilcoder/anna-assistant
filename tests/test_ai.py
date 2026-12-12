@@ -78,3 +78,25 @@ def test_generate_goes_through_claude(monkeypatch):
     res = asyncio.run(ai.generate([U("2*2 nechi?")]))
     assert res["reply"] == "2*2 = 4." and res["tokens"] == 77 and not res["urgent"]
     assert "FAQAT bitta JSON" in seen["system"] and "Suhbatdosh: 2*2 nechi?" in seen["prompt"]
+
+
+def test_owner_name_from_telegram_when_env_empty(monkeypatch):
+    """OWNER_NAME .env da bo'lmasa — kotiba ulangan akkauntning ismi bilan tanishtiradi."""
+    import config
+    monkeypatch.delenv("OWNER_NAME")
+    monkeypatch.delenv("OWNER_CALL_NAME")
+    try:
+        config.set_owner("Mirkomil", "Karimov")
+        ai.set_owner()
+        assert config.OWNER_NAME == "Mirkomil Karimov" and config.OWNER_CALL_NAME == "Mirkomil"
+        assert "Mirkomil Karimov tomonidan yaratilgan" in ai.SYSTEM_PROMPT and "Husan" not in ai.SYSTEM_PROMPT
+        assert ai.OWNER_WROTE_PREFIX == "(Mirkomil Karimov o'zi yozdi)"
+        assert config.FALLBACK_TEXT.startswith("Assalomu alaykum! Mirkomil Karimov hozirda band.")
+        monkeypatch.setenv("OWNER_CALL_NAME", "Mirkomil aka")   # .env ustun
+        config.set_owner("Mirkomil", "Karimov")
+        assert config.OWNER_CALL_NAME == "Mirkomil aka"
+    finally:
+        monkeypatch.undo()
+        config.set_owner()
+        ai.set_owner()
+    assert config.OWNER_NAME == "Husan Suyunov"

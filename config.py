@@ -155,9 +155,10 @@ VOICELAB_TIMEOUT = max(15, _int("VOICELAB_TIMEOUT", 120))  # natijani kutish (so
 VOICELAB_DELETE_AFTER = _bool("VOICELAB_DELETE_AFTER", True)  # o'qilgach VoiceLab'dan o'chirish
 OWNER_PROFILE_FILE = _path(_str("OWNER_PROFILE_FILE", "owner_profile.txt"))  # kotiba aytadigan ochiq ma'lumotlar
 
-OWNER_NAME = _str("OWNER_NAME", "Husan Suyunov")
+# Bo'sh qoldirilsa — ulangan Telegram akkauntning ismi olinadi (set_owner, main.py da)
+OWNER_NAME = _str("OWNER_NAME")
 ASSISTANT_NAME = _str("ASSISTANT_NAME", "Anna")
-OWNER_CALL_NAME = _str("OWNER_CALL_NAME", "Husan aka")  # suhbatda egasini shunday ataydi
+OWNER_CALL_NAME = _str("OWNER_CALL_NAME")  # suhbatda egasini shunday ataydi; bo'sh — ismining o'zi
 OWNER_TAKEOVER_MINUTES = _int("OWNER_TAKEOVER_MINUTES", 120)
 
 # --- Aqlli rejim (/auto) ---
@@ -259,7 +260,7 @@ TT_PROXY = _str("TT_PROXY") or YT_PROXY   # ixtiyoriy: TikTok server IP'sini blo
 # ☁️ Server xotirasi kam bo'lsa (Render 512 MB): YouTube GitHub Actions'da yuklanadi (yt_remote.py, yt_worker.py).
 # Token — GitHub → Settings → Developer settings → Fine-grained tokens, faqat shu repo, «Actions: Read and write»
 YT_GITHUB_TOKEN = _str("YT_GITHUB_TOKEN")                                  # maxfiy!
-YT_GITHUB_REPO = _str("YT_GITHUB_REPO", "Xusanbek0039/anna_assistant_robot")
+YT_GITHUB_REPO = _str("YT_GITHUB_REPO")  # o'z repongiz (egasi/nomi) — begona repoda workflow ishlamaydi
 YT_GITHUB_REF = _str("YT_GITHUB_REF", "main")
 # Token bo'lsa ham, katta xotirali serverda YouTube to'g'ridan-to'g'ri serverda yuklanadi (tezroq).
 # YT_REMOTE=true — baribir GitHub Actions orqali
@@ -280,10 +281,21 @@ DRIVE_MEDIA_FILES = _bool("DRIVE_MEDIA_FILES", False)  # hujjat/fayllar (pdf, zi
 SINGLE_INSTANCE = _bool("SINGLE_INSTANCE", True)
 HISTORY_LIMIT = _int("HISTORY_LIMIT", 30)  # AI ga beriladigan oxirgi xabarlar soni
 
-FALLBACK_TEXT = (
-    f"Assalomu alaykum! {OWNER_NAME} hozirda band. "
-    "Iltimos, xabaringizni yozib qoldiring, men unga yetkazaman."
-)
+FALLBACK_TEXT = ""
+
+
+def set_owner(first_name: str = "", last_name: str = "") -> None:
+    """Egasining ismi: .env dagi OWNER_NAME / OWNER_CALL_NAME ustun; bo'sh bo'lsa — Telegram akkaunt ismi.
+    Ishga tushishda (akkaunt ulangach) bir marta chaqiriladi; undan oldin vaqtincha «egam»."""
+    global OWNER_NAME, OWNER_CALL_NAME, FALLBACK_TEXT
+    tg_name = " ".join(p for p in (first_name, last_name) if p).strip()
+    OWNER_NAME = _str("OWNER_NAME") or tg_name or "egam"
+    OWNER_CALL_NAME = _str("OWNER_CALL_NAME") or (first_name or OWNER_NAME)
+    FALLBACK_TEXT = (f"Assalomu alaykum! {OWNER_NAME} hozirda band. "
+                     "Iltimos, xabaringizni yozib qoldiring, men unga yetkazaman.")
+
+
+set_owner()
 
 # --- Online holat ---
 KEEP_ONLINE = _bool("KEEP_ONLINE", True)  # dastur ishlayotganda akkaunt "online" ko'rinadi

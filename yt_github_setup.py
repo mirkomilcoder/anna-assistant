@@ -42,6 +42,10 @@ def main() -> int:
         print("❌ GitHub CLI (gh) topilmadi: https://cli.github.com → o'rnatib, `gh auth login`")
         return 1
     repo = config.YT_GITHUB_REPO
+    if not repo or "/" not in repo:
+        print("❌ .env da YT_GITHUB_REPO ni yozing — shu kod turgan O'Z repongiz (egasi/nomi). "
+              "Maxfiy kalitlar faqat o'sha repoga yoziladi.")
+        return 1
     secrets = {
         "BOT_TOKEN": config.BOT_TOKEN,
         "YT_COOKIES_B64": cookies_b64(),

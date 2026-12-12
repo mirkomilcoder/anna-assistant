@@ -13,9 +13,9 @@ import logging
 import re
 import tempfile
 
+import config
 from config import (AI_PROVIDER, ASSISTANT_NAME, CLAUDE_MAX_PARALLEL, CLAUDE_MODEL, CLAUDE_TIMEOUT,
-                    OPENAI_API_KEY, OPENAI_MODEL, OPENAI_TRANSCRIBE_MODEL, OWNER_CALL_NAME, OWNER_NAME,
-                    OWNER_PROFILE_FILE)
+                    OPENAI_API_KEY, OPENAI_MODEL, OPENAI_TRANSCRIBE_MODEL, OWNER_PROFILE_FILE)
 
 log = logging.getLogger("ai")
 _client = None
@@ -185,13 +185,13 @@ def _load_owner_profile() -> str:
             lines = [ln.strip() for ln in f if ln.strip() and not ln.lstrip().startswith("#")]
         return chr(10).join(f"- {ln}" for ln in lines)
     except OSError:
-        log.warning("%s topilmadi — kotiba egasi haqida qo'shimcha ma'lumot bilmaydi", OWNER_PROFILE_FILE)
-        return f"- Ism: {OWNER_NAME}"
+        log.warning("%s topilmadi — kotiba egasi haqida qo'shimcha ma'lumot bilmaydi "
+                    "(namuna: owner_profile.example.txt)", OWNER_PROFILE_FILE)
+        return ""
 
 
-OWNER_PROFILE = _load_owner_profile()
-
-SYSTEM_PROMPT = f"""Sen {ASSISTANT_NAME}san — {OWNER_NAME} tomonidan yaratilgan sun'iy intellekt yordamchisi (kotiba).
+def _system_prompt(OWNER_NAME: str, OWNER_CALL_NAME: str, OWNER_PROFILE: str) -> str:  # noqa: N803
+    return f"""Sen {ASSISTANT_NAME}san — {OWNER_NAME} tomonidan yaratilgan sun'iy intellekt yordamchisi (kotiba).
 Sen uning Telegram akkauntidan javob yozyapsan.
 {OWNER_NAME} hozirda band va o'zi javob bera olmaydi. Suhbatda uni "{OWNER_CALL_NAME}" deb ata.
 
@@ -214,7 +214,7 @@ Vazifang:
   "Sizga {OWNER_CALL_NAME}ni chaqirib beraymi?" deb faqat o'rinli bo'lganda (masala shaxsan unga tegishli bo'lsa
   yoki o'zing hal qila olmasang) va shu suhbatda hali so'ramagan bo'lsang so'ra.
 - Suhbatdosh "ha", "chaqiring", "kerak", "да", "yes" kabi rozilik bildirsa yoki o'zi {OWNER_CALL_NAME}ni
-  so'rasa ("Husan akani chaqiring", "u bilan gaplashmoqchiman") — "call_owner": true qil va javobda
+  so'rasa ("{OWNER_CALL_NAME}ni chaqiring", "u bilan gaplashmoqchiman") — "call_owner": true qil va javobda
   "Hozir {OWNER_CALL_NAME}ga xabar berdim, imkoni bo'lishi bilan sizga yozadi" mazmunida ayt.
 - Suhbatdosh "yo'q", "kerak emas" desa — call_owner false, muloyim xayrlash yoki yana yordam taklif qil.
 - Kerak bo'lsa qisqa aniqlashtiruvchi savol ber: qaysi masalada, shoshilinchmi.
@@ -277,7 +277,18 @@ Javobni FAQAT quyidagi JSON ko'rinishida qaytar:
 }}"""
 
 
-OWNER_WROTE_PREFIX = f"({OWNER_NAME} o'zi yozdi)"
+SYSTEM_PROMPT = OWNER_WROTE_PREFIX = ""
+
+
+def set_owner() -> None:
+    """Kotiba prompti egasining ismi bilan (config.set_owner dan keyin) qayta yig'iladi."""
+    global SYSTEM_PROMPT, OWNER_WROTE_PREFIX
+    profile = _load_owner_profile() or f"- Ism: {config.OWNER_NAME}"
+    SYSTEM_PROMPT = _system_prompt(config.OWNER_NAME, config.OWNER_CALL_NAME, profile)
+    OWNER_WROTE_PREFIX = f"({config.OWNER_NAME} o'zi yozdi)"
+
+
+set_owner()
 
 _GREETING = (r"(?:ass?alomu?\s+ala[yi]kum|va\s+alaykum\s+ass?alom|salom(?:\s+alaykum)?|[hx]ayrli\s+\w+|"
              r"здравствуйте|здравствуй|добр(?:ый|ое|ого)\s+\w+|привет|салом|ассалому\s+алайкум|"
@@ -298,7 +309,7 @@ def _stage(history: list[dict]) -> tuple[bool, str]:
         return True, (f"Suhbat bosqichi: suhbat DAVOM etmoqda (sen allaqachon {anna_replies} marta javob bergansan). "
                       "Salom berma, o'zingni tanishtirma — tarixga tayanib to'g'ridan-to'g'ri javob ber.")
     if any(_is_owner_msg(h) for h in history):
-        return False, (f"Suhbat bosqichi: birinchi javob (sen hali yozmagansan, lekin {OWNER_CALL_NAME} oldin o'zi "
+        return False, (f"Suhbat bosqichi: birinchi javob (sen hali yozmagansan, lekin {config.OWNER_CALL_NAME} oldin o'zi "
                        "yozgan). Qisqa salom berib o'zingni tanishtir va uning gaplarini hisobga ol.")
     return False, "Suhbat bosqichi: birinchi javob."
 
@@ -478,7 +489,7 @@ def parse_summary(data: dict) -> dict:
 
 async def summarize_chat(lines: str, them: str, today: str) -> dict:
     """Yozishma xulosasi. {"summary", "topics", "open_questions", "tokens"}"""
-    system = SUMMARY_PROMPT.format(owner=OWNER_NAME, them=them or "Suhbatdosh", today=today)
+    system = SUMMARY_PROMPT.format(owner=config.OWNER_NAME, them=them or "Suhbatdosh", today=today)
     text, tokens = await complete(system, lines, max_tokens=700, temperature=0.2, json_mode=True)
     try:
         data = parse_json(text)

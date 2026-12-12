@@ -318,3 +318,15 @@ def test_setup_registers_all_handlers(monkeypatch):
     monkeypatch.setattr(control_bot, "ctx", control_bot.Ctx())
     control_bot.setup(FakeBot(), object(), owner_id=1)
     assert len(registered) >= 50
+
+
+def test_recent_keeps_only_last_items():
+    """Bildirishnoma mosliklari cheksiz o'smaydi: eng eskisi o'chadi, qayta yozilgani yangi hisoblanadi."""
+    r = control_bot.Recent(3)
+    for i in range(5):
+        r[i] = i
+    assert list(r) == [2, 3, 4]
+    r[2] = "yangi"
+    r[5] = 5
+    assert list(r) == [4, 2, 5] and r[2] == "yangi"
+    assert control_bot.Recent() == {} and isinstance(control_bot._notif_map, control_bot.Recent)

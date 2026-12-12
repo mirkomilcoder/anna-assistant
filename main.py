@@ -237,6 +237,8 @@ async def _run(startup_hb: asyncio.Task | None = None) -> None:
         await login(user)
     me = await user.get_me()
     log.info("Akkaunt: %s (id %s)", me.first_name, me.id)
+    config.set_owner(me.first_name or "", me.last_name or "")   # .env da OWNER_NAME bo'lmasa — akkaunt ismi
+    ai.set_owner()
     await tg_login.remember_owner(me.id)
 
     if bot is None:

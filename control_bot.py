@@ -8,6 +8,7 @@ import itertools
 import logging
 import re
 import time
+from collections import OrderedDict
 
 from telethon import Button, TelegramClient, errors, events, utils
 from telethon.tl import types
@@ -173,14 +174,29 @@ TAGS = {
 }
 TAG_ALIASES = {"do'st": "dost", "dost": "dost", "family": "oila", "client": "mijoz", "friend": "dost"}
 
+class Recent(OrderedDict):
+    """Oxirgi `limit` ta yozuvni saqlaydigan lug'at: eskilari o'zi o'chadi.
+    Bot oylab to'xtamay ishlaydi — har bir bildirishnoma uchun yozilgan moslik cheksiz o'smasin."""
+
+    def __init__(self, limit: int = 2000) -> None:
+        super().__init__()
+        self.limit = limit
+
+    def __setitem__(self, key, value) -> None:
+        super().__setitem__(key, value)
+        self.move_to_end(key)
+        while len(self) > self.limit:
+            self.popitem(last=False)
+
+
 # begona odam botga yozsa, "Bu shaxsiy bot." javobi soatiga ko'pi bilan bir marta
-_stranger_replied: dict[int, float] = {}
+_stranger_replied: dict[int, float] = Recent(1000)
 STRANGER_REPLY_COOLDOWN = 3600
 
 # notification message id -> chat_id  (reply orqali javob berish uchun)
-_notif_map: dict[int, int] = {}
+_notif_map: dict[int, int] = Recent()
 # bildirishnoma id -> akkaunt (faqat 2-akkaunt; yo'q bo'lsa — 1-akkaunt)
-_notif_slot: dict[int, int] = {}
+_notif_slot: dict[int, int] = Recent()
 _awaiting_slot: dict[str, int] = {}   # «✍️ Javob berish» bosilgan chat qaysi akkauntdan
 # egasi "Javob berish" tugmasini bosgandan keyin kutilayotgan chat
 _awaiting_reply: dict[str, int] = {}
@@ -189,7 +205,7 @@ _find_pending: dict[str, tuple] = {}
 _find_saved: dict[str, list[tuple[int, int]]] = {}
 _find_seq = itertools.count(1)
 # Instagram bildirishnomasi id -> Instagram chat (thread) id — reply qilib yozilsa javob Instagram'ga ketadi
-_ig_notif_map: dict[int, str] = {}
+_ig_notif_map: dict[int, str] = Recent()
 # «📥 Yuklab olish» tugmasi: kalit -> ulashilgan post/reels havolasi (callback data 64 bayt bilan cheklangan)
 _ig_shares: dict[str, str] = {}
 

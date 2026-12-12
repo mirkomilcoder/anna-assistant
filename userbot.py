@@ -19,7 +19,8 @@ import runtime
 import saver
 import storage
 import usage
-from config import (FALLBACK_TEXT, MAX_MEDIA_MB, MAX_REPLIES_PER_MINUTE, OWNER_TAKEOVER_MINUTES,
+import config
+from config import (MAX_MEDIA_MB, MAX_REPLIES_PER_MINUTE, OWNER_TAKEOVER_MINUTES,
                     REPLY_DELAY_SECONDS, REPLY_QUOTE, VOICE_REPLY_ENABLED)
 
 log = logging.getLogger("userbot")
@@ -554,7 +555,7 @@ def setup(user: TelegramClient, me_id: int, slot: int = 1) -> None:
                 context += "\nJavob kutayotgan xabarlar (reply_to uchun raqamlar):\n" + "\n".join(
                     f"{n}) {text[:200]}" for n, (_, text) in enumerate(waiting, 1))
             already = any(h["role"] == "assistant" for h in history)
-            fallback = {"reply": None if already else FALLBACK_TEXT,
+            fallback = {"reply": None if already else config.FALLBACK_TEXT,
                         "summary": "", "urgent": False, "call_owner": False, "spam": False, "tokens": 0}
             ok, reason = await usage.check(chat_id)
             if not ok:
