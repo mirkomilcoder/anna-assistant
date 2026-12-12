@@ -23,42 +23,17 @@ import instance
 import report
 import runtime
 import storage
+import supervisor
 import tg_login
 import userbot
 import voicelab
 import weekly
 from bio_updater import BioUpdater, validate_settings
 from presence import keep_online
+from supervisor import supervise, supervise_once
 from tg_client import login, setup_logging, start_bot
 
 log = logging.getLogger("main")
-
-
-async def supervise(name: str, coro) -> None:
-    """Fon vazifasi: kutilmagan xato bilan to'xtasa — logga yozadi va egasini ogohlantiradi,
-    lekin qolgan qismlarni (kotiba, bot) to'xtatmaydi."""
-    log.info("▶️ %s", name)   # bot jim qolsa, logdan qaysi qismlar ishga tushganini ko'rish uchun
-    try:
-        await coro
-        log.warning("%s vazifasi tugadi", name)
-        await control_bot.alert(f"⚠️ {name} to'xtadi. Logni tekshiring.")
-    except asyncio.CancelledError:
-        raise
-    except Exception as e:
-        log.exception("%s vazifasi xato bilan to'xtadi", name)
-        await control_bot.alert(f"💥 {name} xato bilan to'xtadi: {type(e).__name__}. "
-                                "Qolgan qismlar ishlashda davom etyapti.")
-
-
-async def supervise_once(name: str, coro) -> None:
-    """Bir martalik fon vazifasi: tugashi normal; xato bo'lsa — logga, qolganlar ishlashda davom etadi."""
-    try:
-        await coro
-    except asyncio.CancelledError:
-        raise
-    except Exception as e:
-        log.exception("%s bo'lmadi", name)
-        await control_bot.alert(f"⚠️ {name} bo'lmadi: {type(e).__name__}. Asosiy akkaunt ishlayapti.")
 
 
 async def _archive_sync(user) -> None:
@@ -261,6 +236,7 @@ async def _run(startup_hb: asyncio.Task | None = None) -> None:
     # 👥 tanlangan guruhlarga kelgan xabarlar botga nusxalanadi (/guruhlar)
     groups.setup(user, control_bot.group_clone_text, control_bot.send_media)
     gdrive.set_auth_hook(control_bot.drive_auth_alert)  # token o'lsa — bitta xabar + qayta ulash tugmasi
+    supervisor.alert = control_bot.alert
     monitor = health.Monitor(user, control_bot.alert)
     control_bot.ctx.monitor = monitor
 
@@ -270,14 +246,15 @@ async def _run(startup_hb: asyncio.Task | None = None) -> None:
     except Exception:
         log.warning("Botdan xabar yuborib bo'lmadi — Telegram'da @%s ga /start bosing", bot_me.username)
 
-    # Online holat doim ishga tushadi: /online on|off uni botdan boshqaradi (standart — KEEP_ONLINE)
+    # Online holat doim ishga tushadi: /online on|off uni botdan boshqaradi (standart — KEEP_ONLINE).
+    # supervise(nom, funksiya): xato bilan yiqilgan sikl o'zi qayta ishga tushadi (supervisor.py)
     background = [
-        supervise("Bazani Drive'ga saqlash", storage.run_sync()),
+        supervise("Bazani Drive'ga saqlash", storage.run_sync),
         # 📱 2-akkaunt fonda ulanadi — u qotib qolsa ham asosiy akkaunt va bot ishlayveradi
         supervise_once("2-akkauntni ulash", control_bot.restore_second()),
-        supervise("Online holat", keep_online(user)),
-        supervise("Holat nazorati", monitor.run()),
-        supervise("Budilnik va eslatmalar", assistant.run(control_bot.alarm_ring, control_bot.alarm_call)),
+        supervise("Online holat", lambda: keep_online(user)),
+        supervise("Holat nazorati", monitor.run),
+        supervise("Budilnik va eslatmalar", lambda: assistant.run(control_bot.alarm_ring, control_bot.alarm_call)),
     ]
     if config.SINGLE_INSTANCE:
         if startup_hb is not None and not startup_hb.done():
@@ -288,39 +265,53 @@ async def _run(startup_hb: asyncio.Task | None = None) -> None:
                                     "(ikkalasi birga ishlasa, xabarlar ikki martadan kelardi).")
             await user.disconnect()
             await bot.disconnect()
-        background.append(supervise("Nusxa nazorati", instance.heartbeat(_lost)))
+        background.append(supervise("Nusxa nazorati", lambda: instance.heartbeat(_lost), restart=False))
     if config.BIO_ENABLED:
-        background.append(supervise("Bio yangilash", BioUpdater(user).run()))
+        background.append(supervise("Bio yangilash", lambda: BioUpdater(user).run()))
     else:
         log.info("Avtomatik bio o'chirilgan (BIO_ENABLED=false)")
     if config.ARCHIVE_SYNC_LIMIT > 0:
         background.append(_archive_sync(user))
     if gdrive.enabled():
-        background.append(supervise("Google Drive arxivi", archive.drive_loop(control_bot.alert)))
-        background.append(supervise("Google Drive media", archive.drive_media_loop(user, control_bot.alert)))
-        background.append(supervise("Bazani zaxiralash", backup.run(control_bot.alert)))
-        background.append(supervise("Eski arxivni Drive'ga ko'chirish", cold.run()))
+        background += [
+            supervise("Google Drive arxivi", lambda: archive.drive_loop(control_bot.alert)),
+            supervise("Google Drive media", lambda: archive.drive_media_loop(user, control_bot.alert)),
+            supervise("Bazani zaxiralash", lambda: backup.run(control_bot.alert)),
+            supervise("Eski arxivni Drive'ga ko'chirish", cold.run),
+        ]
     else:
         log.info("Google Drive arxivi o'chiq - .env da yo'q: %s", ", ".join(gdrive.missing()))
+    if config.INSTAGRAM_ENABLED:
+        background += [
+            supervise("Instagram", instagram.run),
+            supervise("Instagram arxivi", lambda: instagram.backfill_loop(control_bot.alert)),
+            supervise("Instagram media", instagram.media_loop),
+            *([supervise("Instagram Drive", lambda: instagram.drive_loop(control_bot.alert))]
+              if gdrive.enabled() else []),
+        ]
     background += [
-        *([supervise("Instagram", instagram.run()),
-           supervise("Instagram arxivi", instagram.backfill_loop(control_bot.alert)),
-           supervise("Instagram media", instagram.media_loop()),
-           *([supervise("Instagram Drive", instagram.drive_loop(control_bot.alert))] if gdrive.enabled() else []),
-           ] if config.INSTAGRAM_ENABLED else []),
-        supervise("Guruh xabarlarini klonlash", groups.run()),
-        supervise("Haftalik chat hisoboti", weekly.run(control_bot.send_weekly, control_bot.account_slots)),
+        supervise("Guruh xabarlarini klonlash", groups.run),
+        supervise("Haftalik chat hisoboti", lambda: weekly.run(control_bot.send_weekly, control_bot.account_slots)),
     ]
     if config.REPORT_ENABLED:
-        background.append(supervise("Kunlik hisobot", report.run(control_bot.send_html, control_bot.account_slots)))
+        background.append(supervise("Kunlik hisobot",
+                                    lambda: report.run(control_bot.send_html, control_bot.account_slots)))
     if config.FINANCE_ENABLED:
-        background.append(supervise("Moliya hisoboti", finance.run_reports(control_bot.send_html)))
+        background.append(supervise("Moliya hisoboti", lambda: finance.run_reports(control_bot.send_html)))
 
     log.info("6/6 Hammasi ishga tushdi: %d fon vazifasi, xotira %s. To'xtatish: Ctrl+C",
              len(background), health.memory_note())
+    clients = [asyncio.ensure_future(user.run_until_disconnected()),
+               asyncio.ensure_future(bot.run_until_disconnected())]
+    tasks = [asyncio.ensure_future(c) for c in background]
     try:
-        # Telegram klientlaridan biri uzilsa — dastur tugaydi (run.bat qayta ishga tushiradi)
-        await asyncio.gather(user.run_until_disconnected(), bot.run_until_disconnected(), *background)
+        # Telegram klientlaridan biri uzilsa — dastur tugaydi (run.bat / serve() qayta ishga tushiradi).
+        # Fon vazifalari ham to'xtatiladi: aks holda eski nusxa (masalan, boshqa nusxa ishni olgach)
+        # bazani Drive'ga yozishda davom etardi va jarayon hech qachon tugamasdi.
+        done, _ = await asyncio.wait(clients, return_when=asyncio.FIRST_COMPLETED)
+        for t in done:
+            t.result()   # klient xato bilan uzilgan bo'lsa — pastdagi «xato bilan to'xtadi» ga
+        log.warning("Telegram ulanishi uzildi — Anna to'xtaydi")
     except asyncio.CancelledError:
         # Ctrl+C — egasini xabardor qilib to'xtaymiz
         try:
@@ -338,6 +329,10 @@ async def _run(startup_hb: asyncio.Task | None = None) -> None:
         except Exception:
             pass
         raise
+    finally:
+        for t in clients + tasks:
+            t.cancel()
+        await asyncio.gather(*clients, *tasks, return_exceptions=True)
 
 
 if __name__ == "__main__":

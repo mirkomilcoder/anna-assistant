@@ -34,6 +34,7 @@ import report
 import runtime
 import saver
 import storage
+import supervisor
 import tg_login
 import voicelab
 import weekly
@@ -58,7 +59,7 @@ HELP = (
     "<b>Hisobot va nazorat</b>\n"
     "/report — bugungi hisobot (har kuni kechqurun avtomatik ham keladi)\n"
     "/usage — bugungi AI sarfi va limitlar\n"
-    "/health — baza (Drive), AI (Claude), Telegram holati\n"
+    "/health — baza (Drive), AI (Claude), Telegram va fon vazifalari holati\n"
     "/xotira — server xotirasi: qancha ishlatilyapti va jami qancha bor\n\n"
     "<b>Saqlash</b>\n"
     "/save &lt;havola&gt; — kanal/guruh xabaridagi mediani Saqlangan xabarlaringizga joylaydi. "
@@ -3396,7 +3397,8 @@ def setup(bot: TelegramClient, user: TelegramClient, owner_id: int) -> None:
                             + (f"\n{note}" if (note := health.collections_note()) else "")
                             + f"\n\n🎤 {voicelab.describe()}"
                             + f"\n☁️ Google Drive: {await gdrive.check() or 'ishlayapti'}"
-                            + f"\n📸 Instagram: {instagram.describe()}")
+                            + f"\n📸 Instagram: {instagram.describe()}"
+                            + (f"\n\n{tasks}" if (tasks := supervisor.describe()) else ""))
 
     # ---------- profil: bio, iqtibos, online ----------
     # /bio, /online, /quote — argumentsiz bo'lsa tugmali panel, argument bilan — to'g'ridan-to'g'ri
